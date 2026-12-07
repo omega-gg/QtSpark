@@ -153,11 +153,60 @@ the dedicated one.
 | `--fast` | turns on the QtSpark performance options, see `fast` below |
 | `--quit-after <ms>` | closes the window after that many milliseconds |
 | `--screenshot <file>` | saves the window to that image just before it closes |
+| `--record <file>` | records a camera path into the `--output` folder, see `Recording` |
+| `--pose <file>` | opens at a camera path's first key and shows the camera pose, see `Recording` |
 | `--help` | lists every option |
 
 `--quit-after` and `--screenshot` together take a picture of a scene without anyone at the
 keyboard. The other options, `--bench` and those after it in `--help`, run the benchmark against
 Spark; [doc/benchmark.md](doc/benchmark.md) explains them.
+
+## Recording
+
+`--record` moves the camera along a path and saves every frame, to make a video of a flight
+through a scene:
+
+    splatviewer scene.ply --record path.json --output frames
+
+The path is a JSON file:
+
+```json
+{
+    "width": 1376,
+    "height": 576,
+    "fov": 31.1,
+    "frames": 121,
+    "keys": [
+        { "position": [0, 0, 0], "rotation": [0, 0, 0] },
+        { "position": [0.15, 0.15, -1.2], "rotation": [0, -12, 0] }
+    ]
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `width`, `height` | the size of the frames, in pixels |
+| `fov` | the vertical field of view, in degrees |
+| `frames` | how many frames to save |
+| `keys` | the camera's positions in scene units and its rotations in Euler degrees (Qt's order), as `cameraPosition` and `cameraRotation` take them |
+
+The keys are evenly spaced over the frames: each position moves in a straight line from one key
+to the next, each angle the short way round. One key gives a still. The window opens at the
+frames' size, the panel hidden, and saves `frame0000.png`, `frame0001.png`... in the folder once
+each frame is sorted, then closes. Keep it uncovered while it runs: a hidden window stops
+drawing.
+
+A scene from a single photo, such as Apple's ML-SHARP makes in the photo's own camera (OpenCV
+axes), shows that photo again from the key at the origin with no rotation, given the photo's
+field of view.
+
+To pick the keys, open the path with `--pose`:
+
+    splatviewer scene.ply --pose path.json
+
+The window opens at the path's size and field of view, the camera at its first key, and shows the
+camera pose at the bottom, the position and the rotation as a key takes them, instead of the
+panel. Fly to a pose and copy it into the path as a key. `R` goes back to the first key.
 
 The viewer is a windowed application and prints nothing on Windows. To read its messages in a
 terminal, set `QT_FORCE_STDERR_LOGGING=1` first.

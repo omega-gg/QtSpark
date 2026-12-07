@@ -14,10 +14,14 @@ LIBS += -L$$SPLAT_LIB -lSplat$$SPLAT_SUFFIX
 INCLUDEPATH += $$SPLAT/test/common
 
 HEADERS += WViewerBench.h \
+           WViewerRecord.h \
+           WViewerPose.h \
            ../test/common/WSplatBench.h
 
 SOURCES += main.cpp \
-           WViewerBench.cpp
+           WViewerBench.cpp \
+           WViewerRecord.cpp \
+           WViewerPose.cpp
 
 RESOURCES += viewer.qrc
 

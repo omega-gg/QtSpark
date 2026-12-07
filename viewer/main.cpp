@@ -40,6 +40,8 @@
 
 // Viewer includes
 #include "WViewerBench.h"
+#include "WViewerRecord.h"
+#include "WViewerPose.h"
 
 //-------------------------------------------------------------------------------------------------
 // Hybrid GPU
@@ -84,6 +86,10 @@ int main(int argc, char * argv[])
 {
     bool bench = hasArgument(argc, argv, "--bench");
 
+    bool record = hasArgument(argc, argv, "--record");
+
+    bool pose = hasArgument(argc, argv, "--pose");
+
     // NOTE: Desktop OpenGL needs GLSL 4.20 for packHalf2x16, see src/shaders.pri.
     QSurfaceFormat format = QSurfaceFormat::defaultFormat();
 
@@ -107,6 +113,11 @@ int main(int argc, char * argv[])
         qputenv("QT_D3D_NO_VBLANK_THREAD", "1");
 
         qputenv("QT_QPA_UPDATE_IDLE_TIME", "0");
+    }
+    else if (record || pose)
+    {
+        // NOTE: One pixel per logical pixel, so the window size is the record's size.
+        qputenv("QT_ENABLE_HIGHDPI_SCALING", "0");
     }
 
     QSurfaceFormat::setDefaultFormat(format);
@@ -155,8 +166,16 @@ int main(int argc, char * argv[])
 
     QCommandLineOption fastOption("fast", "Enable the Splat performance options.");
 
+    QCommandLineOption recordOption("record", "Record the frames of this camera path file "
+                                              "(MANUAL, Recording) into the --output folder.",
+                                    "file");
+
+    QCommandLineOption poseOption("pose", "Show the camera pose from the first key of this "
+                                          "camera path file (MANUAL, Recording).", "file");
+
     parser.addOptions({ benchOption, fixturesOption, repeatsOption, widthOption, heightOption,
-                        outputOption, framesOption, warmupOption, sceneOption, fastOption });
+                        outputOption, framesOption, warmupOption, sceneOption, fastOption,
+                        recordOption, poseOption });
 
     parser.addPositionalArgument("file", "A .ply or .spz file to open.");
 
@@ -180,6 +199,10 @@ int main(int argc, char * argv[])
     if (arguments.isEmpty() == false) source = QUrl::fromUserInput(arguments.first(), ".");
 
     engine.rootContext()->setContextProperty("initialSource", source);
+
+    engine.rootContext()->setContextProperty("recording", record);
+
+    engine.rootContext()->setContextProperty("posing", pose);
 
     engine.load(QUrl("qrc:/qml/Main.qml"));
 
@@ -246,6 +269,53 @@ int main(int argc, char * argv[])
                                                  parser.value(fixturesOption),
                                                  parser.value(repeatsOption).toInt(),
                                                  parser.value(outputOption));
+
+        runner->start();
+    }
+
+    if (record)
+    {
+        QQuickWindow * window = qobject_cast<QQuickWindow *> (engine.rootObjects().first());
+
+        WSplatView * view = window->findChild<WSplatView *>();
+
+        QFile file(parser.value(recordOption));
+
+        if (view == NULL || file.open(QIODevice::ReadOnly) == false
+            ||
+            parser.isSet(outputOption) == false)
+        {
+            qWarning("Cannot start the record.");
+
+            return 1;
+        }
+
+        QJsonObject config = QJsonDocument::fromJson(file.readAll()).object();
+
+        WViewerRecord * runner = new WViewerRecord(window, view, config,
+                                                   parser.value(outputOption));
+
+        runner->start();
+    }
+
+    if (pose)
+    {
+        QQuickWindow * window = qobject_cast<QQuickWindow *> (engine.rootObjects().first());
+
+        WSplatView * view = window->findChild<WSplatView *>();
+
+        QFile file(parser.value(poseOption));
+
+        if (view == NULL || file.open(QIODevice::ReadOnly) == false)
+        {
+            qWarning("Cannot open the path.");
+
+            return 1;
+        }
+
+        QJsonObject config = QJsonDocument::fromJson(file.readAll()).object();
+
+        WViewerPose * runner = new WViewerPose(window, view, config);
 
         runner->start();
     }

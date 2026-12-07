@@ -23,6 +23,37 @@ Window
         view.source = url
     }
 
+    // NOTE: The camera pose as a key of a path file (MANUAL, Recording): the position and the
+    //       Euler degrees of QQuaternion::toEulerAngles, in Qt's order.
+    function pose()
+    {
+        var p = view.cameraPosition
+        var q = view.cameraRotation.normalized()
+
+        var sinp = -2 * (q.y * q.z - q.x * q.scalar)
+
+        var pitch, yaw, roll
+
+        if (Math.abs(sinp) >= 1 - 0.00001)
+        {
+            pitch = (sinp < 0) ? -Math.PI / 2 : Math.PI / 2
+            yaw   = 2 * Math.atan2(q.y, q.scalar)
+            roll  = 0
+        }
+        else
+        {
+            pitch = Math.asin(sinp)
+            yaw   = Math.atan2(2 * (q.x * q.z + q.y * q.scalar), 1 - 2 * (q.x * q.x + q.y * q.y))
+            roll  = Math.atan2(2 * (q.x * q.y + q.z * q.scalar), 1 - 2 * (q.x * q.x + q.z * q.z))
+        }
+
+        var degrees = 180 / Math.PI
+
+        return "position [" + p.x.toFixed(3) + ", " + p.y.toFixed(3) + ", " + p.z.toFixed(3)
+               + "]  rotation [" + (pitch * degrees).toFixed(2) + ", "
+               + (yaw * degrees).toFixed(2) + ", " + (roll * degrees).toFixed(2) + "]"
+    }
+
     SplatView
     {
         id: view
@@ -64,6 +95,9 @@ Window
     Rectangle
     {
         id: overlay
+
+        // NOTE: A record saves the scene alone, a pose shows the frame of the path.
+        visible: (recording == false && posing == false)
 
         anchors.left: parent.left
         anchors.top : parent.top
@@ -115,6 +149,28 @@ Window
         }
     }
 
+    // NOTE: With a pose, the camera pose to copy into the path file.
+    Text
+    {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom          : parent.bottom
+
+        anchors.margins: 8
+
+        visible: posing
+
+        color: "white"
+
+        style: Text.Outline
+
+        styleColor: "black"
+
+        font.family   : "monospace"
+        font.pixelSize: 14
+
+        text: (posing) ? pose() : ""
+    }
+
     Shortcut
     {
         sequence: "O"
@@ -133,6 +189,9 @@ Window
     Shortcut
     {
         sequence: "R"
+
+        // NOTE: With a pose, R goes back to the first key (WViewerPose).
+        enabled: (posing == false)
 
         onActivated: view.resetCamera()
     }
