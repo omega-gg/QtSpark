@@ -5,9 +5,9 @@ set -e
 # Settings
 #--------------------------------------------------------------------------------------------------
 
-Qt_version="6.10.1"
+Qt_version="6.12.1"
 
-MinGW_version="13.1.0"
+MinGW_version="15.1.0"
 
 jom_version="1.1.4"
 
@@ -72,7 +72,7 @@ else
     QT_DIR="${QT_DIR:-$HOME/Qt/$Qt_version/gcc_64}"
 fi
 
-MINGW_DIR="${MINGW_DIR:-/c/Qt/Tools/mingw1310_64}"
+MINGW_DIR="${MINGW_DIR:-/c/Qt/Tools/mingw1510_64}"
 
 VCVARS="${VCVARS:-C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat}"
 

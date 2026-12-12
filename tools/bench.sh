@@ -65,10 +65,10 @@ fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
 # NOTE: The same defaults as build.sh.
-QT_MINGW="${QT_MINGW:-/c/Qt/6.10.1/mingw_64}"
-QT_MSVC="${QT_MSVC:-/c/Qt/6.10.1/msvc2022_64}"
+QT_MINGW="${QT_MINGW:-/c/Qt/6.12.1/mingw_64}"
+QT_MSVC="${QT_MSVC:-/c/Qt/6.12.1/msvc2022_64}"
 
-MINGW_DIR="${MINGW_DIR:-/c/Qt/Tools/mingw1310_64}"
+MINGW_DIR="${MINGW_DIR:-/c/Qt/Tools/mingw1510_64}"
 
 width="${size%x*}"
 height="${size#*x}"
