@@ -22,7 +22,6 @@ usage()
     echo "Usage: build <release | debug | clean> [mingw | msvc]"
     echo ""
     echo "mingw (default) outputs in bin/ and lib/, msvc in bin/msvc/ and lib/msvc/."
-    echo "The MSVC kit has the Direct3D 12 backend, the MinGW kit does not."
 
     exit 1
 }

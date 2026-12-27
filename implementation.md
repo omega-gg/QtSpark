@@ -5,7 +5,7 @@ splat renderer. It runs on Qt 6.10 RHI, so the same code renders with Vulkan, Di
 Metal, OpenGL 4.2+ and OpenGL ES 3.0. The port is faithful: the encodings, the shader math, the two
 pass pipeline and the sort are Spark's, so an upstream change maps to a known place in this code.
 
-The synced Spark version is in `upstream/spark.pin` (currently `v2.3.1`). How to follow upstream is
+The synced Spark version is in `upstream/spark.pin` (currently `v2.5.0`). How to follow upstream is
 in [resync.md](resync.md).
 
 ## Scope
@@ -14,7 +14,7 @@ Ported:
 
 - **Loading:**
   - PLY: standard 3DGS, SuperSplat / PlayCanvas compressed, point clouds.
-  - SPZ: versions 1 to 3.
+  - SPZ: versions 1 to 4.
 - **Storage:** PackedSplats, 16 bytes per splat, with spherical harmonics degree 1 to 3.
 - **Rendering:** the accumulator pass, GPU metric readback, the CPU radix sort, and the instanced
   splat draw.
@@ -27,7 +27,9 @@ Not ported, out of scope for now:
 - 2DGS, depth of field, and SplatEdit / dyno modifiers.
 - WebXR, gamepads and touch.
 - The other formats: ksplat, splat, sog, rad.
-- SPZ v4: zstd, added after 2.3.1.
+- `sortPrecision: 16`: a 16 bit metric and a one pass sort, off by default in Spark. `fastSort`
+  is the faster sort here, with the exact order.
+- `trimAccumulators`: the accumulators are freed with the scene instead (see Loading).
 
 ## Layout
 
@@ -47,13 +49,14 @@ Not ported, out of scope for now:
 | `src/WSplatControls.*` | keyboard and mouse navigation | `src/controls.ts` |
 | `src/WSplatOrbitControls.*` | orbit navigation, as in Spark's editor | three.js `examples/jsm/controls/OrbitControls.js` |
 | `src/WSplatView.*` | the QML item, a `QQuickRhiItem` | |
+| `src/3rdparty/zstd/` | the official zstd decoder, for SPZ version 4 | |
 | `src/shaders/` | GLSL baked by qsb at build time | `src/shaders/*.glsl` |
 | `viewer/` | demo application | |
 | `test/splattest/` | headless tests and benchmark (`rhi`, `scene`, `compare`, `bench`) | |
 | `test/common/WSplatBench.h` | the camera orbit and statistics shared by both benchmarks | |
 | `test/reference/` | runs the real Spark for comparisons | |
 
-Every ported unit opens with a `// SPARK v2.3.1: <upstream path>` line, and every ported function
+Every ported unit opens with a `// SPARK v2.5.0: <upstream path>` line, and every ported function
 carries a `// SPARK: <upstream name>` comment. Changes inside verbatim shader bodies are tagged
 `// SPLAT:`.
 
@@ -83,7 +86,8 @@ carries a `// SPARK: <upstream name>` comment. Changes inside verbatim shader bo
 ### 1. Loading
 
 `WSplatLoader::getSplatFileType` detects the format like `SplatLoader.getSplatFileType`: the `ply`
-magic, a gzip stream starting with `NGSP` for SPZ, then the extension. `WSplatLoader::loadFile` maps
+magic, `NGSP` for SPZ version 4, a gzip stream starting with `NGSP` for the older SPZ, then the
+extension. `WSplatLoader::loadFile` maps
 the file in memory with `QFile::map`, and the decoders read it in place.
 
 The decoders are line by line ports of the Rust ones and push batches into a `WSplatReceiver`, the
@@ -185,7 +189,8 @@ new one waits for its own sort before it is displayed.
 
 `WSplatRendererPrivate::driveSort` is the port of `SparkRenderer.driveSort` and `readbackDepth`:
 
-1. One sort runs at a time. When an accumulator was generated, the metric of every layer is read
+1. One sort runs at a time, and none starts while the splats are changing: it would only delay the
+   new ones. When an accumulator was generated, the metric of every layer is read
    back with `QRhiResourceUpdateBatch::readBackTexture`, limited to the used rows, or natively
    on D3D11 and OpenGL (see below).
 2. The completed callback runs on the render thread. It starts the sort on a worker thread
@@ -431,15 +436,24 @@ not the C runtime's:
 - **Casts:** saturating `as u8` / `as i8` casts are mirrored (`WSplatMath::castU8` / `castI8`),
   NaN goes to 0.
 - **FMA contraction:** disabled per file, so builds with FMA stay exact.
-- **Gzip:** the gzip header is parsed like upstream, and the stream is inflated raw. Like
-  Spark's miniz path, the CRC and size trailer are not checked.
+
+## SPZ streams
+
+- **Versions 1 to 3** are one gzip stream, header included. zlib reads the gzip header and checks
+  the trailer, like Spark's flate2, so a damaged file fails.
+- **Version 4** starts with a plain 32 byte header and a table of contents, then one zstd stream per
+  attribute. The streams follow each other in the file, so `SpzStream` decodes them as one range,
+  through the same 128 KB buffer as gzip.
+- **zstd** is the official single file decoder in `src/3rdparty/zstd` (v1.5.7, unmodified), since
+  the Qt and MinGW kits have none. To update it, run `create_single_file_decoder.sh` in
+  `build/single_file_libs` of the zstd sources, then copy `zstddeclib.c`, `lib/zstd.h`,
+  `lib/zstd_errors.h` and `LICENSE` (as `LICENSE.zstd`).
 
 ## Platform notes
 
-- **Direct3D 12:** the MinGW build of Qt 6.10.1 has no D3D12 backend (its SDK headers are too
-  old). The MSVC kit has it: `sh build.sh release msvc` builds into `bin/msvc` and `lib/msvc`,
-  next to the MinGW build. Both kits pass the same tests, and the loaders are byte exact with both
-  compilers.
+- **Kits:** `sh build.sh release msvc` builds into `bin/msvc` and `lib/msvc`, next to the MinGW
+  build. Both have Direct3D 12 since Qt 6.12.1, the MinGW build of Qt 6.10.1 had none. The loaders
+  are byte exact with both compilers.
 - **Vulkan headers:** the viewer needs none, since Qt Quick creates the Vulkan instance.
   `splattest` creates its own `QVulkanInstance`, which needs `vulkan/vulkan.h`. The headers come
   from `$VULKAN_SDK`, or from the Khronos Vulkan-Headers in `build/3rdparty`.

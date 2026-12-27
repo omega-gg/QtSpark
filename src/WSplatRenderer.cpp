@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/SparkRenderer.ts
+// SPARK v2.5.0: src/SparkRenderer.ts
 
 #include "WSplatRenderer.h"
 
@@ -307,7 +307,6 @@ void WSplatRendererPrivate::init()
     job = NULL;
 
     activeSplats = 0;
-    maxSplats    = 0;
 
     orderingTexture = NULL;
     orderingRows    = 0;
@@ -576,7 +575,6 @@ void WSplatRendererPrivate::releaseTargets()
     release(orderingTexture);
 
     orderingRows = 0;
-    maxSplats    = 0;
 
     lastOrdering.clear();
 
@@ -904,6 +902,9 @@ void WSplatRendererPrivate::driveSort(QRhiCommandBuffer * cb)
 {
     if (sorting || sortDirty == false) return;
 
+    // NOTE: The splats changed, sorting the current accumulator would delay the new ones.
+    if (current->mappingVersion != meshMappingVersion) return;
+
     qint64 now = sortClock.elapsed();
 
     if (lastSortTime >= 0 && now < lastSortTime + options.minSortIntervalMs) return;
@@ -917,15 +918,13 @@ void WSplatRendererPrivate::driveSort(QRhiCommandBuffer * cb)
     sortedDir    = current->viewDirection;
 
     int numSplats = current->numSplats;
-    int rows      = qMax(1, (current->maxSplats + SPLAT_ORDERING_PER_ROW - 1)
-                            / SPLAT_ORDERING_PER_ROW);
-
-    maxSplats = qMax(maxSplats, rows * SPLAT_ORDERING_PER_ROW);
+    int rows      = qMax(1, (numSplats + SPLAT_ORDERING_PER_ROW - 1) / SPLAT_ORDERING_PER_ROW);
+    int maxSplats = rows * SPLAT_ORDERING_PER_ROW;
 
     job = new WSplatSortJob;
 
     job->numSplats      = numSplats;
-    job->maxSplats      = current->maxSplats;
+    job->maxSplats      = maxSplats;
     job->mappingVersion = current->mappingVersion;
     job->orderingRows   = rows;
 
@@ -933,14 +932,14 @@ void WSplatRendererPrivate::driveSort(QRhiCommandBuffer * cb)
     job->threads  = (options.fastSort) ? WSplatSort::idealThreads() : 1;
 
     // SPARK: Readback.ensureBuffer, the readback buffer of the last sort is reused.
-    qint64 metricSize = qint64(job->maxSplats) * sizeof(quint32);
+    qint64 size = qint64(maxSplats) * sizeof(quint32);
 
-    if (readback32.size() < metricSize) readback32 = QByteArray(metricSize, 0);
+    if (readback32.size() < size) readback32 = QByteArray(size, 0);
 
     job->metric.data = std::move(readback32);
 
     // NOTE: Zeroed on the sort worker, like Spark's new Uint32Array, not on the render thread.
-    job->ordering = QByteArray(qint64(maxSplats) * sizeof(quint32), Qt::Uninitialized);
+    job->ordering = QByteArray(size, Qt::Uninitialized);
 
     job->activeSplats = 0;
 

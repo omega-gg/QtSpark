@@ -1,4 +1,4 @@
-// SPARK v2.3.1: src/PackedSplats.ts (defineEvalPackedSH1 / 2 / 3)
+// SPARK v2.5.0: src/PackedSplats.ts (defineEvalPackedSH1 / 2 / 3)
 //
 // NOTE: The GLSL bodies of the three upstream template strings, verbatim and unindented the
 //       same way Spark's unindent() does. Included by accumulate.frag.

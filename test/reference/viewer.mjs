@@ -1,7 +1,7 @@
 // Serves the Spark viewer page for a fixture name or a local splat file and opens it in the
 // default browser (hardware GPU, no SwiftShader).
 //
-//   npm run viewer -- <file> [--spark <dir>] [--ref v2.3.1] [--port 8095] [--no-open]
+//   npm run viewer -- <file> [--spark <dir>] [--ref v2.5.0] [--port 8095] [--no-open]
 
 import { exec } from "node:child_process";
 import { existsSync } from "node:fs";

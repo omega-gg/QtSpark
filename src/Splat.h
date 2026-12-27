@@ -39,10 +39,10 @@
 #endif
 
 // NOTE: The Spark version this code is synced with. See upstream/spark.pin and resync.md.
-#define SPLAT_SPARK_VERSION "2.3.1"
+#define SPLAT_SPARK_VERSION "2.5.0"
 
 //-------------------------------------------------------------------------------------------------
-// SPARK v2.3.1: src/defines.ts
+// SPARK v2.5.0: src/defines.ts
 
 #define SPLAT_TEX_WIDTH_BITS  11
 #define SPLAT_TEX_HEIGHT_BITS 11

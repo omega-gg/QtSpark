@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: rust/spark-rs/src/packed_splats.rs (PackedSplatsData)
+// SPARK v2.5.0: rust/spark-rs/src/packed_splats.rs (PackedSplatsData)
 //               rust/spark-lib/src/splat_encode.rs
 //               src/utils.ts (getTextureSize)
 

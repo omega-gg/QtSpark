@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: rust/spark-lib/src/decoder.rs
+// SPARK v2.5.0: rust/spark-lib/src/decoder.rs
 //               (SplatInit, SplatEncoding, SplatProps, SplatReceiver)
 
 #ifndef WSPLATRECEIVER_H

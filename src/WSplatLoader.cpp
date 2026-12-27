@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/SplatLoader.ts (getSplatFileType)
+// SPARK v2.5.0: src/SplatLoader.ts (getSplatFileType)
 //               rust/spark-lib/src/decoder.rs (SplatFileType, MultiDecoder dispatch)
 
 #include "WSplatLoader.h"
@@ -45,6 +45,9 @@ static const quint32 LOADER_PLY_MAGIC = 0x00796c70; // "ply"
 
 // NOTE: Gzip deflate.
 static const quint32 LOADER_GZIP_MAGIC = 0x00088b1f;
+
+// NOTE: SPZ version 4, the older versions are gzip files.
+static const quint32 LOADER_SPZ_MAGIC = 0x5053474e; // "NGSP"
 
 static const quint32 LOADER_RAD_MAGIC       = 0x30444152; // "RAD0"
 static const quint32 LOADER_RAD_CHUNK_MAGIC = 0x43444152; // "RADC"
@@ -72,6 +75,8 @@ static void setError(QString * error, const QString & message)
     quint32 magic = qFromLittleEndian<quint32>(data);
 
     if ((magic & 0x00ffffff) == LOADER_PLY_MAGIC) return Ply;
+
+    if (magic == LOADER_SPZ_MAGIC) return Spz;
 
     if ((magic & 0x00ffffff) == LOADER_GZIP_MAGIC)
     {

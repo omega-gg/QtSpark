@@ -1,4 +1,4 @@
-// SPARK v2.3.1: src/shaders/splatDefines.glsl
+// SPARK v2.5.0: src/shaders/splatDefines.glsl
 //
 // NOTE: Verbatim copy of the upstream file, nothing below this header is changed so a resync is
 //       a plain diff. Included by the Splat shaders with #include "splatDefines.glsl".
@@ -408,7 +408,7 @@ uint encodeExtRgb(vec3 rgb) {
     vec3 absRgb = abs(rgb);
     float maxAbs = max(absRgb.r, max(absRgb.g, absRgb.b));
 
-    int base = clamp(int(floor(log2(maxAbs))) + 15, 0, 31);
+    int base = clamp(int(ceil(log2(maxAbs))) + 15, 0, 31);
     float divisor = exp2(float(base - 15)) / 255.0;
 
     uvec3 uRgb = uvec3(round(clamp(absRgb / divisor, 0.0, 255.0)));
@@ -529,6 +529,19 @@ vec4 uintToVec4(uint u32) {
 vec4 floatToVec4(float f) {
     uint u32 = floatBitsToUint(f);
     return uintToVec4(u32);
+}
+
+vec2 uintToVec2(uint u16) {
+    uvec2 bytes = uvec2(
+        u16 & 0xFFu,
+        (u16 >> 8u) & 0xFFu
+    );
+    return vec2(bytes) / 255.0;
+}
+
+vec2 floatToVec2(float f) {
+    uint u16 = packHalf2x16(vec2(f, 0.0));
+    return uintToVec2(u16);
 }
 
 vec3 debugColorHue(uint i) {

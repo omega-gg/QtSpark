@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: the Rust libm crate (FreeBSD msun) and the f32 semantics of Rust, linked by
+// SPARK v2.5.0: the Rust libm crate (FreeBSD msun) and the f32 semantics of Rust, linked by
 //               Spark's wasm decoders (rust/spark-lib).
 
 #ifndef WSPLATMATH_H

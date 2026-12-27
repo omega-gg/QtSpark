@@ -1,7 +1,7 @@
 // Benchmarks the real Spark on the hardware GPU (headed Chromium, vsync off) over the
 // scripted camera paths of test/bench.json, and compares against native result files.
 //
-//   node bench.mjs --spark <dir> [--ref v2.3.1] [--width 1920 --height 1080]
+//   node bench.mjs --spark <dir> [--ref v2.5.0] [--width 1920 --height 1080]
 //                  [--angle d3d11|vulkan|gl] [--repeats 3] [--frames N] [--warmup N]
 //                  [--scene a,b] [--in-flight 2] [--low-power] [--compare native.json ...]
 //                  [--output file]

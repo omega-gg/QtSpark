@@ -1,4 +1,4 @@
-// SPARK v2.3.1: src/SparkRenderer.ts (makeUniforms), src/shaders/splatVertex.glsl and
+// SPARK v2.5.0: src/SparkRenderer.ts (makeUniforms), src/shaders/splatVertex.glsl and
 //               src/shaders/splatFragment.glsl uniform declarations
 //
 // NOTE: One std140 block shared by splat.vert and splat.frag, mirrored by WSplatUniforms in

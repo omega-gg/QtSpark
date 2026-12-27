@@ -1,6 +1,7 @@
 # Benchmark: Splat vs Spark
 
-Splat (native Qt RHI) against Spark v2.3.1 (WebGL2 in Chromium through ANGLE).
+Splat (native Qt RHI) against Spark (WebGL2 in Chromium through ANGLE). The latest results are
+against v2.5.0, the 2026-10-17 ones against v2.3.1.
 
 - **Hardware:** an NVIDIA RTX A1000 laptop GPU (hybrid with an Intel Iris Xe), with both sides on the
   NVIDIA GPU.
@@ -25,12 +26,41 @@ the GPU time and the p95 of the frame interval (how much it stutters).
   vsync off (`swapInterval 0`) and GPU timestamps on.
 - **Spark:** `node test/reference/bench.mjs`. Chromium runs headed with
   `--disable-gpu-vsync --disable-frame-rate-limit`, at most 2 frames in flight.
+- **Cycles:** `tools/cycles.sh` samples the GPU clock during each run, and gives the wall time in
+  GPU cycles per frame. When the laptop throttles, the same build went from 18 to 31 ms on large,
+  while its cycles stayed within a few percent. Use it to compare two builds, or a GPU bound scene.
 - **Order:** ABBA, over 4 rounds, so neither side always runs on the hotter GPU. The laptop GPU
   throttles to about half its clock after a few minutes, which moves single runs by up to 2x.
   The tables give the medians of the 4 rounds.
 - **wall** is the throughput (wall time of the measured frames divided by the frame count). It is
   the comparable number. The GPU timers do not cover the same scope on both sides: Spark times
   `renderer.render()`, Splat times the whole Qt Quick frame.
+
+## Results against Spark v2.5.0 (2026-12-27)
+
+The MinGW build at 1920x1080 with the default, faithful options. Spark runs on ANGLE D3D11.
+
+Wall time per frame, then the frame interval p95, ms (`tools/bench.sh quick`, 2 rounds):
+
+| Scene | Splats | Spark | Splat D3D11 |
+|---|---|---|---|
+| butterfly | 177k | 9.51 / 24.7 | **1.35 / 3.6** |
+| synthetic-sh3 | 20k | 14.36 / 29.4 | **8.33 / 11.1** |
+| furry | 322k | 11.17 / 20.6 | **9.06 / 11.1** |
+| large (greyscale-room) | 2.0M | 24.29 / 38.7 | 25.77 / **32.4** |
+
+The GPU throttled during the large runs, by more than the gap. GPU cycles per frame, which do not
+depend on the clock, in Mcycles (`tools/cycles.sh`, medians of 2 or 3 runs, another program was
+using the GPU during part of furry):
+
+| Scene | Spark | Splat D3D11 | Splat Vulkan | Splat OpenGL |
+|---|---|---|---|---|
+| furry | 13.1 | **9.9** | **10.5** | **10.4** |
+| large (greyscale-room) | 21.2 | **20.4** | 24.1 | 25.2 |
+
+- **Large is GPU bound:** both sides run the same shaders on the same splats, so D3D11 is level
+  with Spark, within the noise. Vulkan and OpenGL are 14 and 19% behind there (see Known gaps).
+- **The resync costs nothing:** the builds before and after it draw, sort and load alike.
 
 ## Results with `--fast` (2026-10-17)
 
@@ -195,3 +225,14 @@ triangle setup for millions of sub-pixel quads, and 3 to 4 ms of fill at 1080p.
     and 6.1 to 8.8 against 5.6 to 6.0 ms at 480x270, in ABBA runs on D3D11. Writing and reading
     52 bytes per splat costs more than the vertex shading it saves. It also split
     `splatVertex.glsl` away from the upstream structure, so it was not kept.
+- **Tried and dropped: 128 quads per instance** (2026-12-27).
+  - **What it did:** one instance drew 128 splats instead of one, in the same order. All the tests
+    passed on D3D11, Vulkan and OpenGL.
+  - **Why it was dropped:** no gain, 31.3 against 31.2 ms on 2M splats, D3D11, at a steady GPU
+    clock. It also departs from Spark's draw, and any gain would depend on the GPU.
+- **Tried and dropped: one triangle per splat** (2026-12-27).
+  - **What it did:** a triangle around the splat's disc instead of the quad: half the triangles, 3
+    vertices instead of 4, and 30% more covered area, which the fragment shader discards.
+  - **Why it was dropped:** it depends on the scene. In GPU cycles per frame on D3D11: 8% fewer on
+    large (2M small splats), but 11% more on furry and 26% more on synthetic. A few edge pixels also
+    change.

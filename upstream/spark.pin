@@ -1,4 +1,4 @@
 repository https://github.com/sparkjsdev/spark
-tag 2.3.1
-ref v2.3.1
-sha 2e9c2e74a486b1ba3a31025a22b231b8e4fccde3
+tag 2.5.0
+ref v2.5.0
+sha f26e8452da4bdcda18996fed0e6dbbaeb2188eb1

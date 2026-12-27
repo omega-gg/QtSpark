@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_control_flow_attributes : require
 
-// SPARK v2.3.1: src/shaders/splatFragment.glsl
+// SPARK v2.5.0: src/shaders/splatFragment.glsl
 //
 // NOTE: The upstream body. Every change is tagged "SPLAT:":
 //       - Uniforms live in splatUniforms.glsl, varyings have explicit locations.

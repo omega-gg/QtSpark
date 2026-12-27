@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/Readback.ts, three.js WebGLRenderer.readRenderTargetPixelsAsync
+// SPARK v2.5.0: src/Readback.ts, three.js WebGLRenderer.readRenderTargetPixelsAsync
 //
 // NOTE: The asynchronous readback of Spark on OpenGL and OpenGL ES 3.0, as three.js does it on
 //       WebGL2: glReadPixels into a pixel pack buffer, a fence, the fence polled every frame

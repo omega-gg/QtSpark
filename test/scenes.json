@@ -48,6 +48,12 @@
       "mesh": { "position": [0, 0, 0], "quaternion": [0, 0, 0, 1], "scale": 1 }
     },
     {
+      "name": "synthetic-spz4",
+      "file": "synthetic-v4.spz",
+      "camera": { "fov": 60, "near": 0.01, "far": 1000, "position": [2.9, 1.3, 3.1], "lookAt": [0, 0, 0] },
+      "mesh": { "position": [0, 0, 0], "quaternion": [0, 0, 0, 1], "scale": 1 }
+    },
+    {
       "name": "synthetic-points",
       "file": "synthetic-points.ply",
       "camera": { "fov": 60, "near": 0.01, "far": 1000, "position": [0, 2.2, 3.2], "lookAt": [0, 0, 0] },

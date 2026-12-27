@@ -1,7 +1,7 @@
 // Renders every scene of test/scenes.json with the real Spark in SwiftShader Chromium and
 // writes the reference dumps to build/reference/<ref>/<scene>/.
 //
-//   node reference.mjs --spark <dir> [--ref v2.3.1] [--scene name] [--build] [--headed]
+//   node reference.mjs --spark <dir> [--ref v2.5.0] [--scene name] [--build] [--headed]
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -337,7 +337,6 @@ public: // Variables
     QVector<WSplatSortJob *> jobs; // Done, waiting for their readback callbacks to be released.
 
     int activeSplats;
-    int maxSplats;
 
     QRhiTexture * orderingTexture;
     int           orderingRows;

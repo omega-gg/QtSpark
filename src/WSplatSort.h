@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: rust/spark-rs/src/sort.rs (Sort32Buffers, sort32_internal)
+// SPARK v2.5.0: rust/spark-rs/src/sort.rs (Sort32Buffers, sort32_internal)
 //               rust/spark-rs/src/lib.rs  (sort32_splats)
 
 #ifndef WSPLATSORT_H

@@ -1,7 +1,7 @@
 # Spark reference harness
 
 A Node + Playwright harness that runs the **real Spark** (sparkjsdev/spark, default ref
-`v2.3.1`) in Chromium to produce:
+`v2.5.0`) in Chromium to produce:
 
 - reference dumps the native port (`test/splattest`) compares against, byte for byte or within
   a tolerance;
@@ -25,8 +25,8 @@ The Spark checkout is passed with `--spark <dir>` or the `SPARK_DIR` environment
 
 | Command | What it does |
 | --- | --- |
-| `node fixtures.mjs [--spark <dir>] [--force]` | Writes the synthetic PLYs and downloads the sample `.spz` files into `build/fixtures/`. |
-| `node reference.mjs --spark <dir> [--ref v2.3.1] [--scene name] [--headed]` | Renders every scene of `test/scenes.json` in SwiftShader Chromium and writes `build/reference/<ref>/<scene>/`. Exits 1 if a scene's fixture is missing. |
+| `node fixtures.mjs [--spark <dir>] [--force]` | Writes the synthetic files (Node 22.15 or later, for zstd) and downloads the sample `.spz` files into `build/fixtures/`. |
+| `node reference.mjs --spark <dir> [--ref v2.5.0] [--scene name] [--headed]` | Renders every scene of `test/scenes.json` in SwiftShader Chromium and writes `build/reference/<ref>/<scene>/`. Exits 1 if a scene's fixture is missing. |
 | `npm run viewer -- <fixture or file> [--port 8095] [--no-open]` | Serves `www/viewer.html` (SparkControls, full window, hardware GPU) and opens it in the default browser. The camera starts where the native viewer starts it. |
 | `node bench.mjs --spark <dir> [--width 1920 --height 1080] [--angle d3d11\|vulkan\|gl] [--repeats 3] [--frames N] [--warmup N] [--scene a,b] [--in-flight 2] [--low-power] [--output file]` | Benchmarks Spark headed on the hardware GPU and writes `build/bench/spark-<ref>-<angle>-<UTC timestamp>.json`, or `--output`. |
 | `node bench.mjs --compare native.json... [--baseline spark.json]` | Prints one table per scene: Spark against each native file. The baseline defaults to the newest `build/bench/spark-*.json`. Add `--spark` to run a fresh benchmark first. |
@@ -50,12 +50,13 @@ The pages use an import map for `three`, `three/addons/` and `@sparkjsdev/spark`
 | `synthetic-sh0.ply` | 20000 splats, standard 3DGS: `x y z nx ny nz f_dc_0..2 opacity scale_0..2 rot_0..3`, all float. Log scales are -4.5 to -1, logit opacity -4 to 4, quaternions are not normalized and `f_dc` is -1 to 2. |
 | `synthetic-sh3.ply` | The same splats, plus `f_rest_0..44` (planar, ±0.3) between `f_dc_2` and `opacity`. |
 | `synthetic-compressed.ply` | 10240 splats (40 chunks) in the SuperSplat/PlayCanvas compressed format, with an `sh` element (45 uchar `f_rest_*`). |
+| `synthetic-v4.spz` | The `synthetic-sh3.ply` splats as SPZ version 4, so it also covers the "smallest three" rotations of versions 3 and 4 (the downloaded files are version 2). The first zstd stream holds two frames. |
 | `synthetic-points.ply` | 50000 points, `x y z` float and `red green blue` uchar. Spark gives each point a scale of 0.001, so the render is faint. |
 
 All PLYs are `binary_little_endian 1.0` and come from a seeded PRNG (mulberry32), so they are
 byte-identical on every run.
 
-The compressed layout follows `rust/spark-lib/src/ply.rs` at v2.3.1:
+The compressed layout follows `rust/spark-lib/src/ply.rs` at v2.5.0:
 
 - `chunk` (one per 256 splats): float `min_x..max_z`, `min_scale_x..max_scale_z` (log scale) and
   `min_r..max_b` (color `0.5 + f_dc * SH_C0`).
@@ -150,7 +151,7 @@ scene, file, spark { ref, commit }
 
 One generated accumulator shader per SH degree is also copied to
 `upstream/generated/accumulator-sh<degree>.frag.glsl` (plus `.compiled.frag.glsl`), for resync
-diffs. The scenes cover SH degree 0 and 3. A `git diff upstream/generated` after a new reference
+diffs. The scenes cover SH degree 0 and 3. `sh tools/resync.sh --generated` after a new reference
 run shows any change of the dyno graph.
 
 ## Benchmark
@@ -210,7 +211,7 @@ The C++ side writes the same schema (extra metric keys are allowed and are shown
 {
   "tool": "spark | splattest | viewer",
   "backend": "webgl2-angle-d3d11 | d3d11 | d3d12 | vulkan | gl",
-  "ref": "v2.3.1", "commit": "<sha>", "gpu": "<adapter name>", "timestamp": "<ISO 8601>",
+  "ref": "v2.5.0", "commit": "<sha>", "gpu": "<adapter name>", "timestamp": "<ISO 8601>",
   "width": 1920, "height": 1080, "frames": 600, "warmup": 60, "repeats": 3,
   "scenes": [
     {

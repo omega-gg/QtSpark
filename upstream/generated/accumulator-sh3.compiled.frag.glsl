@@ -411,7 +411,7 @@ uint encodeExtRgb(vec3 rgb) {
     vec3 absRgb = abs(rgb);
     float maxAbs = max(absRgb.r, max(absRgb.g, absRgb.b));
 
-    int base = clamp(int(floor(log2(maxAbs))) + 15, 0, 31);
+    int base = clamp(int(ceil(log2(maxAbs))) + 15, 0, 31);
     float divisor = exp2(float(base - 15)) / 255.0;
 
     uvec3 uRgb = uvec3(round(clamp(absRgb / divisor, 0.0, 255.0)));
@@ -531,6 +531,19 @@ vec4 floatToVec4(float f) {
     return uintToVec4(u32);
 }
 
+vec2 uintToVec2(uint u16) {
+    uvec2 bytes = uvec2(
+        u16 & 0xFFu,
+        (u16 >> 8u) & 0xFFu
+    );
+    return vec2(bytes) / 255.0;
+}
+
+vec2 floatToVec2(float f) {
+    uint u16 = packHalf2x16(vec2(f, 0.0));
+    return uintToVec2(u16);
+}
+
 vec3 debugColorHue(uint i) {
     
     float hue = fract(float(i) * 0.61803398875);
@@ -553,15 +566,15 @@ struct PackedSplats {
   bool lodOpacity;
 };
 
-uniform PackedSplats packedSplats_15;
+uniform PackedSplats packedSplats_16;
 
-uniform usampler2D lodIndices_17;
+uniform usampler2D lodIndices_18;
 
-uniform int value_18;
+uniform int value_19;
 
-uniform bool value_19;
+uniform bool value_20;
 
-uniform int value_20;
+uniform int value_21;
 
 struct Gsplat {
   vec3 center;
@@ -587,17 +600,17 @@ bool readPackedArray(usampler2DArray texture, int numSplats, vec4 rgbMinMaxLnSca
   }
 }
 
-uniform vec3 value_27;
+uniform vec3 value_28;
 
-uniform int numSh_28;
+uniform int numSh_29;
 
-uniform usampler2DArray sh1_29;
+uniform usampler2DArray sh1_30;
 
-uniform usampler2DArray sh2_30;
+uniform usampler2DArray sh2_31;
 
-uniform usampler2DArray sh3_31;
+uniform usampler2DArray sh3_32;
 
-uniform vec3 shMax_32;
+uniform vec3 shMax_33;
 
 vec3 evaluatePackedSH1(uvec2 packedData, vec3 viewDir, float sh1Max) {
   // Extract sint7 values packed into 2 x uint32
@@ -714,13 +727,13 @@ vec3 evaluatePackedSH3(uvec4 packedData, vec3 viewDir, float sh3Max) {
   return rgb * (sh3Max / 31.0);
 }
 
-uniform float value_34;
+uniform float value_35;
 
-uniform vec4 value_35;
+uniform vec4 value_36;
 
-uniform vec3 value_36;
+uniform vec3 value_37;
 
-uniform vec4 value_38;
+uniform vec4 value_39;
 
 uniform vec3 value_5;
 
@@ -728,180 +741,182 @@ uniform vec3 value_9;
 
 uniform bool value_10;
 
+uniform bool value_11;
+
 void produceSplat(int _index) {
     // DynoBlock(_index) => ()
     {
         // DynoBlock(_index) => (gsplat_2)
         Gsplat gsplat_2;
         {
-            // DynoPackedSplats() => (packedSplats_15)
+            // DynoPackedSplats() => (packedSplats_16)
             
-            // DynoUsampler2D() => (lodIndices_17)
+            // DynoUsampler2D() => (lodIndices_18)
             
-            // DynoInt() => (value_18)
+            // DynoInt() => (value_19)
             
-            // DynoBool() => (value_19)
+            // DynoBool() => (value_20)
             
-            // DynoInt() => (value_20)
+            // DynoInt() => (value_21)
             
-            // Dyno(lodIndices_17, _index, value_18, value_19, value_20) => (index_16)
-            int index_16;
+            // Dyno(lodIndices_18, _index, value_19, value_20, value_21) => (index_17)
+            int index_17;
             {
                 int index = _index;
-                if (value_20 < 0) {
-                  if (index >= value_18) {
+                if (value_21 < 0) {
+                  if (index >= value_19) {
                     return;
                   }
-                  if (value_19) {
+                  if (value_20) {
                     ivec2 lodIndexCoord = ivec2((index >> 2) & 4095, index >> 14);
-                    uint splatIndex = texelFetch(lodIndices_17, lodIndexCoord, 0)[index & 3];
-                    index_16 = int(splatIndex);
+                    uint splatIndex = texelFetch(lodIndices_18, lodIndexCoord, 0)[index & 3];
+                    index_17 = int(splatIndex);
                   } else {
-                    index_16 = index;
+                    index_17 = index;
                   }
                 } else {
-                  int start = value_20 << 16;
+                  int start = value_21 << 16;
                   if (index >= 65536) {
                     return;
                   }
-                  index_16 = start + index;
+                  index_17 = start + index;
                 }
             }
             
-            // ReadPackedSplat(packedSplats_15, index_16) => (gsplat_14)
-            Gsplat gsplat_14;
+            // ReadPackedSplat(packedSplats_16, index_17) => (gsplat_15)
+            Gsplat gsplat_15;
             {
-                gsplat_14.flags = 0u;
-                if (readPackedArray(packedSplats_15.textureArray, packedSplats_15.numSplats, packedSplats_15.rgbMinMaxLnScaleMinMax, index_16, gsplat_14)) {
-                  if (packedSplats_15.lodOpacity) {
-                    gsplat_14.rgba.a = 2.0 * gsplat_14.rgba.a;
+                gsplat_15.flags = 0u;
+                if (readPackedArray(packedSplats_16.textureArray, packedSplats_16.numSplats, packedSplats_16.rgbMinMaxLnScaleMinMax, index_17, gsplat_15)) {
+                  if (packedSplats_16.lodOpacity) {
+                    gsplat_15.rgba.a = 2.0 * gsplat_15.rgba.a;
                   }
-                  bool zeroSize = all(equal(gsplat_14.scales, vec3(0.0, 0.0, 0.0)));
-                  gsplat_14.flags = zeroSize ? 0u : GSPLAT_FLAG_ACTIVE;
+                  bool zeroSize = all(equal(gsplat_15.scales, vec3(0.0, 0.0, 0.0)));
+                  gsplat_15.flags = zeroSize ? 0u : GSPLAT_FLAG_ACTIVE;
                 }
-                gsplat_14.index = index_16;
+                gsplat_15.index = index_17;
             }
             
-            // SplatTexCoord(index_16) => (coord_23)
-            ivec3 coord_23;
+            // SplatTexCoord(index_17) => (coord_24)
+            ivec3 coord_24;
             {
-                coord_23 = splatTexCoord(index_16);
+                coord_24 = splatTexCoord(index_17);
             }
             
-            // SplitGsplat(gsplat_14) => (center_26)
-            vec3 center_26;
+            // SplitGsplat(gsplat_15) => (center_27)
+            vec3 center_27;
             {
-                center_26 = gsplat_14.center;
+                center_27 = gsplat_15.center;
             }
             
-            // DynoVec3() => (value_27)
+            // DynoVec3() => (value_28)
             
-            // Sub(center_26, value_27) => (difference_25)
-            vec3 difference_25;
+            // Sub(center_27, value_28) => (difference_26)
+            vec3 difference_26;
             {
-                difference_25 = center_26 - value_27;
+                difference_26 = center_27 - value_28;
             }
             
-            // Normalize(difference_25) => (normalize_24)
-            vec3 normalize_24;
+            // Normalize(difference_26) => (normalize_25)
+            vec3 normalize_25;
             {
-                normalize_24 = normalize(difference_25);
+                normalize_25 = normalize(difference_26);
             }
             
-            // DynoInt() => (numSh_28)
+            // DynoInt() => (numSh_29)
             
-            // DynoUsampler2DArray() => (sh1_29)
+            // DynoUsampler2DArray() => (sh1_30)
             
-            // DynoUsampler2DArray() => (sh2_30)
+            // DynoUsampler2DArray() => (sh2_31)
             
-            // DynoUsampler2DArray() => (sh3_31)
+            // DynoUsampler2DArray() => (sh3_32)
             
-            // DynoVec3() => (shMax_32)
+            // DynoVec3() => (shMax_33)
             
-            // Dyno(coord_23, normalize_24, numSh_28, sh1_29, sh2_30, sh3_31, shMax_32) => (rgb_22)
-            vec3 rgb_22;
+            // Dyno(coord_24, normalize_25, numSh_29, sh1_30, sh2_31, sh3_32, shMax_33) => (rgb_23)
+            vec3 rgb_23;
             {
                 vec3 rgb = vec3(0.0);
-                if (numSh_28 >= 1) {
-                  vec3 sh1Rgb = evaluatePackedSH1(texelFetch(sh1_29, coord_23, 0).rg, normalize_24, shMax_32.x);
+                if (numSh_29 >= 1) {
+                  vec3 sh1Rgb = evaluatePackedSH1(texelFetch(sh1_30, coord_24, 0).rg, normalize_25, shMax_33.x);
                   rgb += sh1Rgb;
-                if (numSh_28 >= 2) {
-                  vec3 sh2Rgb = evaluatePackedSH2(texelFetch(sh2_30, coord_23, 0), normalize_24, shMax_32.y);
+                if (numSh_29 >= 2) {
+                  vec3 sh2Rgb = evaluatePackedSH2(texelFetch(sh2_31, coord_24, 0), normalize_25, shMax_33.y);
                   rgb += sh2Rgb;
-                if (numSh_28 >= 3) {
-                  vec3 sh3Rgb = evaluatePackedSH3(texelFetch(sh3_31, coord_23, 0), normalize_24, shMax_32.z);
+                if (numSh_29 >= 3) {
+                  vec3 sh3Rgb = evaluatePackedSH3(texelFetch(sh3_32, coord_24, 0), normalize_25, shMax_33.z);
                   rgb += sh3Rgb;
                 }
                 }
                 }
-                rgb_22 = rgb;
+                rgb_23 = rgb;
             }
             
-            // SplitGsplat(gsplat_14) => (rgb_33)
-            vec3 rgb_33;
+            // SplitGsplat(gsplat_15) => (rgb_34)
+            vec3 rgb_34;
             {
-                rgb_33 = gsplat_14.rgba.rgb;
+                rgb_34 = gsplat_15.rgba.rgb;
             }
             
-            // Add(rgb_22, rgb_33) => (sum_21)
-            vec3 sum_21;
+            // Add(rgb_23, rgb_34) => (sum_22)
+            vec3 sum_22;
             {
-                sum_21 = rgb_22 + rgb_33;
+                sum_22 = rgb_23 + rgb_34;
             }
             
-            // CombineGsplat(gsplat_14, sum_21) => (gsplat_13)
+            // CombineGsplat(gsplat_15, sum_22) => (gsplat_14)
+            Gsplat gsplat_14;
+            {
+                gsplat_14.flags = gsplat_15.flags;
+                gsplat_14.index = gsplat_15.index;
+                gsplat_14.center = gsplat_15.center;
+                gsplat_14.scales = gsplat_15.scales;
+                gsplat_14.quaternion = gsplat_15.quaternion;
+                gsplat_14.rgba = gsplat_15.rgba;
+                gsplat_14.rgba.rgb = sum_22;
+            }
+            
+            // DynoFloat() => (value_35)
+            
+            // DynoVec4() => (value_36)
+            
+            // DynoVec3() => (value_37)
+            
+            // TransformGsplat(gsplat_14, value_35, value_36, value_37) => (gsplat_13)
             Gsplat gsplat_13;
             {
-                gsplat_13.flags = gsplat_14.flags;
-                gsplat_13.index = gsplat_14.index;
-                gsplat_13.center = gsplat_14.center;
-                gsplat_13.scales = gsplat_14.scales;
-                gsplat_13.quaternion = gsplat_14.quaternion;
-                gsplat_13.rgba = gsplat_14.rgba;
-                gsplat_13.rgba.rgb = sum_21;
-            }
-            
-            // DynoFloat() => (value_34)
-            
-            // DynoVec4() => (value_35)
-            
-            // DynoVec3() => (value_36)
-            
-            // TransformGsplat(gsplat_13, value_34, value_35, value_36) => (gsplat_12)
-            Gsplat gsplat_12;
-            {
-                gsplat_12 = gsplat_13;
-                if (isGsplatActive(gsplat_12.flags)) {
-                    gsplat_12.center *= value_34;
-                    gsplat_12.center = quatVec(value_35, gsplat_12.center);
-                    gsplat_12.center += value_36;
-                    gsplat_12.scales *= value_34;
-                    gsplat_12.quaternion = quatQuat(value_35, gsplat_12.quaternion);
+                gsplat_13 = gsplat_14;
+                if (isGsplatActive(gsplat_13.flags)) {
+                    gsplat_13.center *= value_35;
+                    gsplat_13.center = quatVec(value_36, gsplat_13.center);
+                    gsplat_13.center += value_37;
+                    gsplat_13.scales *= value_35;
+                    gsplat_13.quaternion = quatQuat(value_36, gsplat_13.quaternion);
                 }
             }
             
-            // DynoVec4() => (value_38)
+            // DynoVec4() => (value_39)
             
-            // SplitGsplat(gsplat_12) => (rgba_39)
-            vec4 rgba_39;
+            // SplitGsplat(gsplat_13) => (rgba_40)
+            vec4 rgba_40;
             {
-                rgba_39 = gsplat_12.rgba;
+                rgba_40 = gsplat_13.rgba;
             }
             
-            // Mul(value_38, rgba_39) => (product_37)
-            vec4 product_37;
+            // Mul(value_39, rgba_40) => (product_38)
+            vec4 product_38;
             {
-                product_37 = value_38 * rgba_39;
+                product_38 = value_39 * rgba_40;
             }
             
-            // CombineGsplat(gsplat_12, product_37) => (gsplat_2)
+            // CombineGsplat(gsplat_13, product_38) => (gsplat_2)
             {
-                gsplat_2.flags = gsplat_12.flags;
-                gsplat_2.index = gsplat_12.index;
-                gsplat_2.center = gsplat_12.center;
-                gsplat_2.scales = gsplat_12.scales;
-                gsplat_2.quaternion = gsplat_12.quaternion;
-                gsplat_2.rgba = product_37;
+                gsplat_2.flags = gsplat_13.flags;
+                gsplat_2.index = gsplat_13.index;
+                gsplat_2.center = gsplat_13.center;
+                gsplat_2.scales = gsplat_13.scales;
+                gsplat_2.quaternion = gsplat_13.quaternion;
+                gsplat_2.rgba = product_38;
             }
         }
         
@@ -956,7 +971,9 @@ void produceSplat(int _index) {
         
         // DynoBool() => (value_10)
         
-        // OutputSplatDepth(gsplat_2, value_5, value_9, value_10) => ()
+        // DynoBool() => (value_11)
+        
+        // OutputSplatDepth(gsplat_2, value_5, value_9, value_10, value_11) => ()
         {
             float metric = 1.0 / 0.0;
             if (isGsplatActive(gsplat_2.flags)) {
@@ -968,7 +985,7 @@ void produceSplat(int _index) {
                 metric = dot(center, value_9) + bias;
               }
             }
-            target3 = floatToVec4(metric);
+            target3 = value_11 ? floatToVec4(metric) : vec4(floatToVec2(metric), 0.0, 0.0);
         }
     }
 }

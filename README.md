@@ -53,7 +53,7 @@ The [manual](MANUAL.md) covers the keys, the mouse, and every SplatView property
 
 ## Technology
 
-QtSpark is built in C++ on [Qt](https://www.qt.io) Quick and its RHI. It ports Spark v2.3.1, and
+QtSpark is built in C++ on [Qt](https://www.qt.io) Quick and its RHI. It ports Spark v2.5.0, and
 the three.js OrbitControls used by Spark's editor.
 
 ## Platforms
@@ -68,7 +68,7 @@ the three.js OrbitControls used by Spark's editor.
 
 On Windows:
 - [Git for Windows](https://git-for-windows.github.io).
-- MinGW 13.1, or the MSVC 2022 Build Tools (needed for Direct3D 12).
+- MinGW 15.1, or the MSVC 2022 Build Tools.
 
 For the tests and the comparisons with Spark:
 - [Node.js](https://nodejs.org) and a checkout of [Spark](https://github.com/sparkjsdev/spark).
@@ -99,9 +99,9 @@ You can deploy the viewer and its Qt runtime in deploy/ with:
 You can compare QtSpark with Spark with:
 
     cd test/reference && npm install && npx playwright install chromium
-    node reference.mjs --spark <spark checkout> --ref v2.3.1
+    node reference.mjs --spark <spark checkout> --ref v2.5.0
     cd ../..
-    bin/splattest --backend <d3d11 | d3d12 | vulkan | gl> --reference build/reference/v2.3.1
+    bin/splattest --backend <d3d11 | d3d12 | vulkan | gl> --reference build/reference/v2.5.0
 
 You can benchmark QtSpark against Spark with:
 
@@ -132,4 +132,4 @@ at contact@omega.gg.
 ### Third party
 
 The ported Spark code keeps its MIT notice (see LICENSE.spark), and so does the ported three.js
-code (see LICENSE.three).
+code (see LICENSE.three). The zstd decoder in src/3rdparty keeps its BSD notice (see LICENSE.zstd).

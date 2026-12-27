@@ -1,6 +1,6 @@
 // Downloads Spark's sample splats and writes deterministic synthetic PLYs into build/fixtures.
 //
-//   node fixtures.mjs [--spark <dir> --ref v2.3.1] [--force]
+//   node fixtures.mjs [--spark <dir> --ref v2.5.0] [--force]
 //
 // With --spark, download URLs come from examples/assets.json at the ref; otherwise the
 // sparkjs.dev URLs below (copied from that file) are used.
@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { zstdCompressSync } from "node:zlib";
 import { DEFAULT_REF, FIXTURES, ensureSpark, parseArgs, sparkDirFrom } from "./common.mjs";
 
 const DOWNLOADS = {
@@ -128,7 +129,7 @@ function quant(v, lo, hi, bits) {
 }
 
 /**
- * SuperSplat/PlayCanvas compressed PLY, matching rust/spark-lib/src/ply.rs at v2.3.1:
+ * SuperSplat/PlayCanvas compressed PLY, matching rust/spark-lib/src/ply.rs at v2.5.0:
  * - chunk: per 256 splats, float min/max of position, log scale and color (rgb, not f_dc);
  * - vertex: packed_position 11/10/11 bits, packed_rotation 2-bit largest index (w,x,y,z order)
  *   then the other three as 10 bits each in [-1/sqrt2, 1/sqrt2], packed_scale 11/10/11 bits
@@ -213,6 +214,63 @@ function compressedPly(file, splats) {
   return writePly(file, elements);
 }
 
+/**
+ * SPZ version 4: a 32 byte header, a table of contents (compressed and uncompressed sizes, u64),
+ * then one zstd stream per attribute. The first stream holds two frames, which the format allows.
+ */
+function spz4(file, splats) {
+  const count = splats.length;
+  const byte = (v) => Math.min(255, Math.max(0, Math.round(v)));
+  const section = (size, write) => {
+    const data = Buffer.alloc(count * size);
+    splats.forEach((s, i) => write(data, i * size, s));
+    return data;
+  };
+  const sections = [
+    section(9, (data, at, s) => s.p.forEach((v, k) => data.writeIntLE(Math.round(v * 4096), at + 3 * k, 3))),
+    section(1, (data, at, s) => data.writeUInt8(byte(255 / (1 + Math.exp(-s.opacity))), at)),
+    section(3, (data, at, s) => s.fdc.forEach((v, k) => data.writeUInt8(byte((0.15 * v + 0.5) * 255), at + k))),
+    section(3, (data, at, s) => s.scale.forEach((v, k) => data.writeUInt8(byte((v + 10) * 16), at + k))),
+    // "Smallest three": the index of the largest component of (x, y, z, w) in bits 30..31, then
+    // the sign and the 9 bit magnitude of the other three.
+    section(4, (data, at, s) => {
+      const len = Math.hypot(...s.rot);
+      const q = [s.rot[1], s.rot[2], s.rot[3], s.rot[0]].map((v) => v / len);
+      const largest = q.reduce((best, v, k) => (Math.abs(v) > Math.abs(q[best]) ? k : best), 0);
+      let bits = largest;
+      q.forEach((v, k) => {
+        if (k === largest) return;
+        const negative = v < 0 !== q[largest] < 0;
+        bits = bits * 1024 + (negative ? 512 : 0) + quant(Math.abs(v), 0, Math.SQRT1_2, 9);
+      });
+      data.writeUInt32LE(bits, at);
+    }),
+    // rest is planar, the sections are rgb interleaved.
+    section(45, (data, at, s) => s.rest.forEach((v, k) => data.writeUInt8(byte(v * 128 + 128), at + (k % 15) * 3 + Math.floor(k / 15)))),
+  ];
+  const half = sections[0].length >> 1;
+  const streams = sections.map((data, k) =>
+    k === 0
+      ? Buffer.concat([zstdCompressSync(data.subarray(0, half)), zstdCompressSync(data.subarray(half))])
+      : zstdCompressSync(data),
+  );
+  const header = Buffer.alloc(32 + 16 * streams.length);
+  header.write("NGSP", 0, "ascii");
+  header.writeUInt32LE(4, 4);
+  header.writeUInt32LE(count, 8);
+  header.writeUInt8(3, 12); // SH degree
+  header.writeUInt8(12, 13); // fractional bits
+  header.writeUInt8(streams.length, 15);
+  header.writeUInt32LE(32, 16);
+  streams.forEach((stream, k) => {
+    header.writeBigUInt64LE(BigInt(stream.length), 32 + 16 * k);
+    header.writeBigUInt64LE(BigInt(sections[k].length), 40 + 16 * k);
+  });
+  const data = Buffer.concat([header, ...streams]);
+  writeFileSync(file, data);
+  return data.length;
+}
+
 /** Colored point cloud on a twisted torus knot: x y z float, red green blue uchar. */
 function pointsPly(file, count, seed) {
   const r = rng(seed);
@@ -276,6 +334,7 @@ export async function ensureFixtures({ sparkBuildDir, force = false } = {}) {
     "synthetic-sh0.ply": (f) => standardPly(f, syntheticSplats(20000, 1), 0),
     "synthetic-sh3.ply": (f) => standardPly(f, syntheticSplats(20000, 1, { shDegree: 3 }), 45),
     "synthetic-compressed.ply": (f) => compressedPly(f, syntheticSplats(10240, 2, { shDegree: 3 })),
+    "synthetic-v4.spz": (f) => spz4(f, syntheticSplats(20000, 1, { shDegree: 3 })),
     "synthetic-points.ply": (f) => pointsPly(f, 50000, 3),
   };
   for (const [name, make] of Object.entries(synth)) {

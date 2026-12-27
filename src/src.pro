@@ -51,7 +51,8 @@ SOURCES += WSplatMath.cpp \
            WSplatReadbackGL.cpp \
            WSplatControls.cpp \
            WSplatOrbitControls.cpp \
-           WSplatView.cpp
+           WSplatView.cpp \
+           3rdparty/zstd/zstddeclib.c
 
 # NOTE: The DLL lands next to the executables so they run without a deploy step.
 win32:DLLDESTDIR = $$SPLAT_BIN

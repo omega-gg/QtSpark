@@ -1,7 +1,7 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
 
-// SPARK v2.3.1: src/shaders/computeUvec4_Vec4.glsl (template)
+// SPARK v2.5.0: src/shaders/computeUvec4_Vec4.glsl (template)
 //               src/SplatAccumulator.ts           (prepareProgramMaterial, packed path)
 //               src/SplatMesh.ts                  (constructGenerator)
 //               src/PackedSplats.ts               (fetchSplat, evaluatePackedSH)

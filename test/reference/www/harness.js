@@ -1,5 +1,5 @@
 // In-page harness driving the real Spark from its dist bundle. Adapted from Spark's own
-// test/browser/harness.ts (v2.3.1): same settle() logic and canvas readback, without the
+// test/browser/harness.ts (v2.5.0): same settle() logic and canvas readback, without the
 // hook points (dist is built without SPARK_ENABLE_HOOKS).
 
 import * as THREE from "three";

@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/SplatAccumulator.ts
+// SPARK v2.5.0: src/SplatAccumulator.ts
 
 #ifndef WSPLATACCUMULATOR_H
 #define WSPLATACCUMULATOR_H

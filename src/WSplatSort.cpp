@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: rust/spark-rs/src/sort.rs
+// SPARK v2.5.0: rust/spark-rs/src/sort.rs
 //               rust/spark-rs/src/lib.rs (sort32_splats)
 
 #include "WSplatSort.h"

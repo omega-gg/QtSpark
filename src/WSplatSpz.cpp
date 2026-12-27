@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: rust/spark-lib/src/spz.rs
+// SPARK v2.5.0: rust/spark-lib/src/spz.rs
 
 #include "WSplatSpz.h"
 
@@ -42,6 +42,7 @@
 
 // 3rdparty includes
 #include <zlib.h>
+#include <3rdparty/zstd/zstd.h>
 
 // NOTE: Spark's math is plain IEEE arithmetic without fused multiply add. We keep the compiler
 //       from contracting a * b + c, otherwise the decoding is not bit exact on FMA targets.
@@ -68,6 +69,13 @@ static const float SPZ_FRAC_1_SQRT_2 = 0.707106781186547524400844362104849039f;
 
 static const int SPZ_BUFFER_SIZE = 128 * 1024;
 
+static const int SPZ_NGSP_HEADER_SIZE = 32;
+
+// NOTE: The compressed size, then the uncompressed one, 8 bytes each.
+static const int SPZ_TOC_ENTRY_SIZE = 16;
+
+static const int SPZ_FLAG_HAS_EXTENSIONS = 0x02;
+
 //-------------------------------------------------------------------------------------------------
 // Private
 //-------------------------------------------------------------------------------------------------
@@ -80,63 +88,66 @@ void setError(QString * error, const QString & message)
     if (error) *error = message;
 }
 
-// SPARK: parse_gzip_header
-// NOTE: Returns the offset of the deflate stream, 0 when the header is incomplete and -1 when it
-//       is invalid.
-qint64 parseGzipHeader(const uchar * buffer, qint64 size)
+// SPARK: parse_v4_header, walk_v4_toc
+// NOTE: Returns the offset of the zstd streams and their total size, 0 when the header is invalid.
+//       They follow the table of contents one after the other, so they decode as a single range.
+qint64 parseV4Header(const uchar * data, qint64 size, qint64 * streamsSize, QString * error)
 {
-    if (size < 10) return 0;
-
-    if (buffer[0] != 0x1f || buffer[1] != 0x8b || buffer[2] != 8) return -1;
-
-    uchar flags = buffer[3];
-
-    qint64 end = 10;
-
-    // NOTE: FEXTRA.
-    if (flags & 0x04)
+    if (size < SPZ_NGSP_HEADER_SIZE)
     {
-        if (size < end + 2) return 0;
+        setError(error, "Truncated SPZ v4 stream");
 
-        qint64 extraLength = buffer[end] | (buffer[end + 1] << 8);
-
-        end += 2;
-
-        if (size < end + extraLength) return 0;
-
-        end += extraLength;
+        return 0;
     }
 
-    // NOTE: FNAME and FCOMMENT, both zero terminated.
-    for (int flag = 0x08; flag <= 0x10; flag <<= 1)
+    quint32 version = qFromLittleEndian<quint32>(data + 4);
+
+    if (version != 4)
     {
-        if ((flags & flag) == 0) continue;
+        setError(error, QString("Unsupported NGSP version: %1").arg(version));
 
-        qint64 index = end;
+        return 0;
+    }
 
-        bool found = false;
+    if (data[14] & SPZ_FLAG_HAS_EXTENSIONS)
+    {
+        qWarning("WSplatSpz: The SPZ extensions are skipped, the splats may be incorrect.");
+    }
 
-        while (index < size)
+    int numStreams = data[15];
+
+    qint64 offset = qFromLittleEndian<quint32>(data + 16);
+
+    if (offset < SPZ_NGSP_HEADER_SIZE)
+    {
+        setError(error, QString("Invalid SPZ v4 tocByteOffset: %1").arg(offset));
+
+        return 0;
+    }
+
+    qint64 end = offset + numStreams * SPZ_TOC_ENTRY_SIZE;
+
+    if (end > size)
+    {
+        setError(error, "Truncated SPZ v4 stream");
+
+        return 0;
+    }
+
+    *streamsSize = 0;
+
+    for (int i = 0; i < numStreams; i++)
+    {
+        quint64 count = qFromLittleEndian<quint64>(data + offset + i * SPZ_TOC_ENTRY_SIZE);
+
+        if (count > quint64(size - end - *streamsSize))
         {
-            if (buffer[index++] == 0)
-            {
-                found = true;
+            setError(error, "Truncated SPZ v4 stream");
 
-                break;
-            }
+            return 0;
         }
 
-        if (found == false) return 0;
-
-        end = index;
-    }
-
-    // NOTE: FHCRC.
-    if (flags & 0x02)
-    {
-        if (size < end + 2) return 0;
-
-        end += 2;
+        *streamsSize += count;
     }
 
     return end;
@@ -146,8 +157,8 @@ qint64 parseGzipHeader(const uchar * buffer, qint64 size)
 // SpzStream
 //-------------------------------------------------------------------------------------------------
 
-// NOTE: Streams the raw deflate payload, like miniz_oxide's decompress in upstream. The gzip
-//       trailer is ignored, so neither the CRC nor the size is checked.
+// NOTE: Streams the content of a gzip file (versions 1 to 3), or of the zstd streams of a version
+//       4 file. zlib checks the gzip trailer, like flate2 in upstream.
 class SpzStream
 {
 public:
@@ -160,7 +171,7 @@ public:
     };
 
 public:
-    SpzStream(const uchar * data, qint64 size);
+    SpzStream(const uchar * data, qint64 size, bool isZstd);
 
     ~SpzStream();
 
@@ -176,13 +187,17 @@ public: // Interface
 private: // Functions
     bool fill();
 
+    void fillGzip();
+    void fillZstd();
+
 public: // Variables
     State state;
 
 private:
     z_stream stream;
 
-    bool initialized;
+    // NOTE: NULL for a gzip file.
+    ZSTD_DStream * zstd;
 
     const uchar * input;
     qint64        inputSize;
@@ -194,7 +209,7 @@ private:
     qint64 bufferEnd;
 };
 
-SpzStream::SpzStream(const uchar * data, qint64 size)
+SpzStream::SpzStream(const uchar * data, qint64 size, bool isZstd)
 {
     state = Ok;
 
@@ -207,14 +222,24 @@ SpzStream::SpzStream(const uchar * data, qint64 size)
 
     memset(&stream, 0, sizeof(stream));
 
-    initialized = (inflateInit2(&stream, -MAX_WBITS) == Z_OK);
+    zstd = NULL;
 
-    if (initialized == false) state = Failed;
+    if (isZstd)
+    {
+        zstd = ZSTD_createDStream();
+
+        if (zstd == NULL) state = Failed;
+    }
+    // NOTE: Adding 16 selects the gzip format.
+    else if (inflateInit2(&stream, MAX_WBITS + 16) != Z_OK) state = Failed;
 }
 
 SpzStream::~SpzStream()
 {
-    if (initialized) inflateEnd(&stream);
+    // NOTE: Both accept a stream that was not initialized.
+    ZSTD_freeDStream(zstd);
+
+    inflateEnd(&stream);
 }
 
 bool SpzStream::read(uchar * out, qint64 size)
@@ -255,7 +280,7 @@ bool SpzStream::drain()
 
 QString SpzStream::errorString() const
 {
-    if (state == Truncated) return "Truncated gzip stream";
+    if (state == Truncated) return (zstd) ? "Truncated SPZ v4 stream" : "Truncated gzip stream";
     if (state == Failed)    return "Decompression failed";
 
     return QString();
@@ -267,6 +292,16 @@ bool SpzStream::fill()
 
     if (buffer.isEmpty()) buffer.resize(SPZ_BUFFER_SIZE);
 
+    bufferPos = 0;
+
+    if (zstd) fillZstd();
+    else      fillGzip();
+
+    return (bufferEnd > 0 || state == Ok);
+}
+
+void SpzStream::fillGzip()
+{
     if (stream.avail_in == 0 && inputPos < inputSize)
     {
         qint64 count = qMin(inputSize - inputPos, (qint64) (1 << 30));
@@ -282,7 +317,6 @@ bool SpzStream::fill()
 
     int result = inflate(&stream, Z_NO_FLUSH);
 
-    bufferPos = 0;
     bufferEnd = SPZ_BUFFER_SIZE - stream.avail_out;
 
     if (result == Z_STREAM_END)
@@ -298,8 +332,29 @@ bool SpzStream::fill()
     {
         state = Failed;
     }
+}
 
-    return (bufferEnd > 0 || state == Ok);
+// NOTE: ZSTD_decompressStream goes from one frame to the next and skips the skippable ones.
+void SpzStream::fillZstd()
+{
+    ZSTD_inBuffer  in  = { input, size_t(inputSize), size_t(inputPos) };
+    ZSTD_outBuffer out = { buffer.data(), size_t(SPZ_BUFFER_SIZE), 0 };
+
+    size_t result = ZSTD_decompressStream(zstd, &out, &in);
+
+    inputPos  = in .pos;
+    bufferEnd = out.pos;
+
+    if (ZSTD_isError(result))
+    {
+        state = Failed;
+    }
+    // NOTE: 0 is the end of a frame, a full buffer may have more to flush.
+    else if (inputPos == inputSize)
+    {
+        if      (result == 0)                 state = Done;
+        else if (bufferEnd < SPZ_BUFFER_SIZE) state = Truncated;
+    }
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -339,31 +394,35 @@ bool readItems(SpzStream & stream, QVector<uchar> & bytes, int count, int bytesP
 // Static functions
 //-------------------------------------------------------------------------------------------------
 
-// SPARK: SpzDecoder::poll_header, SpzDecoder::poll_sections
+// SPARK: SpzDecoder::poll_header, SpzDecoder::try_decode_v4, SpzDecoder::poll_sections
 /* static */ bool WSplatSpz::decode(const uchar * data, qint64 size, WSplatReceiver & receiver,
                                     QString * error)
 {
-    qint64 offset = parseGzipHeader(data, size);
+    // NOTE: A version 4 file starts with its header, the older ones are compressed as a whole.
+    bool isZstd = (size >= 4 && qFromLittleEndian<quint32>(data) == SPZ_MAGIC);
 
-    if (offset == -1)
+    const uchar * input = data;
+
+    qint64 inputSize = size;
+
+    if (isZstd)
     {
-        setError(error, "Invalid gzip header");
+        qint64 offset = parseV4Header(data, size, &inputSize, error);
 
-        return false;
+        if (offset == 0) return false;
+
+        input += offset;
     }
 
-    if (offset == 0)
-    {
-        setError(error, "Truncated gzip stream");
-
-        return false;
-    }
-
-    SpzStream stream(data + offset, size - offset);
+    SpzStream stream(input, inputSize, isZstd);
 
     uchar header[16];
 
-    if (stream.read(header, 16) == false)
+    if (isZstd)
+    {
+        memcpy(header, data, 16);
+    }
+    else if (stream.read(header, 16) == false)
     {
         if (stream.state == SpzStream::Done)
         {
@@ -385,7 +444,7 @@ bool readItems(SpzStream & stream, QVector<uchar> & bytes, int count, int bytesP
 
     quint32 version = qFromLittleEndian<quint32>(header + 4);
 
-    if (version < 1 || version > 3)
+    if (isZstd == false && (version < 1 || version > 3))
     {
         setError(error, QString("Unsupported SPZ version: %1").arg(version));
 
@@ -537,7 +596,7 @@ bool readItems(SpzStream & stream, QVector<uchar> & bytes, int count, int bytesP
     }
 
     // SPARK: SpzDecoderStage::Quats
-    bytesPerItem = (version == 3) ? 4 : 3;
+    bytesPerItem = (version >= 3) ? 4 : 3;
 
     for (next = 0; next < numSplats; next += chunk)
     {
@@ -547,9 +606,9 @@ bool readItems(SpzStream & stream, QVector<uchar> & bytes, int count, int bytesP
 
         const uchar * buffer = bytes.constData();
 
-        if (version == 3)
+        if (version >= 3)
         {
-            // NOTE: Version 3 uses the "smallest three" encoding, 4 bytes per splat.
+            // NOTE: Versions 3 and 4 use the "smallest three" encoding, 4 bytes a splat.
             const quint32 valueMask = (1u << 9) - 1;
 
             for (int i = 0; i < chunk; i++)
@@ -705,7 +764,7 @@ bool readItems(SpzStream & stream, QVector<uchar> & bytes, int count, int bytesP
         }
     }
 
-    // NOTE: Upstream ignores trailing bytes, but requires the deflate stream to end.
+    // NOTE: Upstream ignores trailing bytes, but requires the compressed stream to end.
     if (stream.drain() == false)
     {
         setError(error, stream.errorString());
@@ -721,11 +780,7 @@ bool readItems(SpzStream & stream, QVector<uchar> & bytes, int count, int bytesP
 // SPARK: try_gunzip (decoder.rs)
 /* static */ bool WSplatSpz::isSpz(const uchar * data, qint64 size)
 {
-    qint64 offset = parseGzipHeader(data, size);
-
-    if (offset <= 0 || size <= offset) return false;
-
-    SpzStream stream(data + offset, size - offset);
+    SpzStream stream(data, size, false);
 
     uchar header[4];
 

@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: rust/spark-rs/src/packed_splats.rs (PackedSplatsData)
+// SPARK v2.5.0: rust/spark-rs/src/packed_splats.rs (PackedSplatsData)
 //               rust/spark-lib/src/splat_encode.rs (encode_packed_splat, encode_sh*_array)
 //               src/utils.ts (getTextureSize)
 
@@ -71,10 +71,10 @@ public: // Interface
     int numSh() const;
 
 public: // Static functions
-    // SPARK v2.3.1: src/utils.ts getTextureSize
+    // SPARK v2.5.0: src/utils.ts getTextureSize
     static WSplatTextureSize getTextureSize(int numSplats);
 
-    // SPARK v2.3.1: rust/spark-lib/src/splat_encode.rs
+    // SPARK v2.5.0: rust/spark-lib/src/splat_encode.rs
     static void encodePackedSplat(quint32 * packed, const float * center, float opacity,
                                   const float * rgb, const float * scale, const float * quat,
                                   const WSplatEncoding & encoding);

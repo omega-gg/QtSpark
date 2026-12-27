@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/Readback.ts, three.js WebGLRenderer.readRenderTargetPixelsAsync
+// SPARK v2.5.0: src/Readback.ts, three.js WebGLRenderer.readRenderTargetPixelsAsync
 //
 // NOTE: The asynchronous readback of Spark on Direct3D 11. WebGL2 copies the pixels into a
 //       buffer, sets a fence and polls it every frame (three.js probeAsync), so the readback never

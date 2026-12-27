@@ -1,6 +1,6 @@
 #version 440
 
-// SPARK v2.3.1: three/addons/postprocessing/Pass.js (FullScreenQuad)
+// SPARK v2.5.0: three/addons/postprocessing/Pass.js (FullScreenQuad)
 //
 // NOTE: A single triangle covering the whole target, generated from gl_VertexIndex so no vertex
 //       buffer is needed. The scissor restricts it to the rows being generated.

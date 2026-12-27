@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/SplatLoader.ts (getSplatFileType)
+// SPARK v2.5.0: src/SplatLoader.ts (getSplatFileType)
 //               rust/spark-lib/src/decoder.rs (SplatFileType, MultiDecoder dispatch)
 
 #ifndef WSPLATLOADER_H

@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/controls.ts (SparkControls, FpsMovement, PointerControls)
+// SPARK v2.5.0: src/controls.ts (SparkControls, FpsMovement, PointerControls)
 
 #ifndef WSPLATCONTROLS_H
 #define WSPLATCONTROLS_H

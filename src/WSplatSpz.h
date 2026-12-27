@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: rust/spark-lib/src/spz.rs
+// SPARK v2.5.0: rust/spark-lib/src/spz.rs
 
 #ifndef WSPLATSPZ_H
 #define WSPLATSPZ_H
@@ -40,12 +40,12 @@ class WSplatReceiver;
 class SPLAT_EXPORT WSplatSpz
 {
 public: // Static functions
-    // NOTE: Decodes a whole gzip compressed SPZ buffer (versions 1 to 3). Returns false and fills
-    //       'error' on failure.
+    // NOTE: Decodes a whole SPZ buffer (versions 1 to 4). Returns false and fills 'error' on
+    //       failure.
     static bool decode(const uchar * data, qint64 size, WSplatReceiver & receiver,
                        QString * error);
 
-    // NOTE: Returns true when the gzip stream starts with the SPZ magic ("NGSP").
+    // NOTE: Returns true when the gzip stream starts with the SPZ magic ("NGSP"), versions 1 to 3.
     static bool isSpz(const uchar * data, qint64 size);
 };
 

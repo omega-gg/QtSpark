@@ -23,7 +23,7 @@
 */
 //=================================================================================================
 
-// SPARK v2.3.1: src/SparkRenderer.ts
+// SPARK v2.5.0: src/SparkRenderer.ts
 
 #ifndef WSPLATRENDERER_H
 #define WSPLATRENDERER_H

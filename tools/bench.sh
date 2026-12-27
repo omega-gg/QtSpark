@@ -17,7 +17,7 @@ usage()
     echo "  --scene a,b          Scenes from test/bench.json (default all)."
     echo "  --backends \"a b\"     Viewer backends (default \"d3d12 d3d11 vulkan opengl\")."
     echo "  --no-spark           Skip Spark."
-    echo "  --kit mingw | msvc   Viewer build (default msvc, the only one with D3D12)."
+    echo "  --kit mingw | msvc   Viewer build (default msvc)."
     echo "  --size WxH           Window size (default 2560x1440)."
     echo "  --tag name           Result files prefix in build/bench (default the time)."
     echo ""

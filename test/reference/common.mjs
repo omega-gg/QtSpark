@@ -12,7 +12,7 @@ export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, "../..");
 export const BUILD = path.join(REPO, "build");
 export const FIXTURES = path.join(BUILD, "fixtures");
-export const DEFAULT_REF = "v2.3.1";
+export const DEFAULT_REF = "v2.5.0";
 
 /**
  * Parse `--key value` and `--flag` arguments; bare values go to `_`. Keys listed in

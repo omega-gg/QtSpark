@@ -34,7 +34,7 @@ QtSpark opens the two formats Spark opens without extra libraries:
 
 - **`.ply`**: the standard 3DGS export of most capture tools, with spherical harmonics up to degree
   3, the compressed PLY of SuperSplat, and plain point clouds.
-- **`.spz`**: Niantic's compressed format, versions 1 to 3.
+- **`.spz`**: Niantic's compressed format, versions 1 to 4.
 
 The type is read from the file itself, so a wrong extension does not matter.
 
@@ -134,7 +134,7 @@ macOS and OpenGL on Linux. The `backend` line of the panel says which. Choose an
 | Value | API | Where |
 | --- | --- | --- |
 | `d3d11` | Direct3D 11 | Windows |
-| `d3d12` | Direct3D 12 | Windows, with the MSVC build only |
+| `d3d12` | Direct3D 12 | Windows |
 | `vulkan` | Vulkan | Windows and Linux, with a Vulkan driver |
 | `metal` | Metal | macOS |
 | `opengl` | OpenGL 4.3 | Windows and Linux |
@@ -221,7 +221,8 @@ scene that was there before is gone.
 | `"Unknown file type"` | Not a PLY or an SPZ, whatever its extension says. |
 | `"Failed to open ..."` | The file is missing or cannot be read. |
 | `"Invalid PLY header"`, `"Unsupported PLY ..."`, `"Missing ... property"` | A PLY that is damaged, or holds something else than splats. |
-| `"Truncated gzip stream"`, `"Incomplete SPZ stream"` | An SPZ cut short, often a download that did not finish. |
+| `"Truncated gzip stream"`, `"Truncated SPZ v4 stream"`, `"Incomplete SPZ stream"` | An SPZ cut short, often a download that did not finish. |
+| `"Decompression failed"` | A damaged SPZ. |
 | `"Too many splats: ..."` | A header claiming billions of splats, a damaged file. |
 
 If the window stays black with `"Ready"`, the camera may be inside the scene or facing away from

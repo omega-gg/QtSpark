@@ -6,12 +6,16 @@ set -e
 # See resync.md for the procedure.
 #--------------------------------------------------------------------------------------------------
 
-if [ $# -lt 2 ]; then
+if [ $# -lt 2 ] && [ "$1" != "--generated" ]; then
 
     echo "Usage: resync <spark checkout> <new ref> [--full]"
+    echo "       resync --generated"
     echo ""
     echo "Prints, for every tracked upstream file, the diff between the pinned ref and <new ref>"
     echo "and the port files to update. --full prints the diffs, otherwise only the stats."
+    echo ""
+    echo "--generated prints what changed in upstream/generated since the last commit, without the"
+    echo "variable numbers (value_17), which move with every new uniform."
 
     exit 1
 fi
@@ -21,6 +25,31 @@ ref="$2"
 full="$3"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+
+#--------------------------------------------------------------------------------------------------
+# Generated shaders
+#--------------------------------------------------------------------------------------------------
+
+if [ "$1" = "--generated" ]; then
+
+    cd "$root"
+
+    mkdir -p build
+
+    for file in upstream/generated/*.glsl; do
+
+        echo "== $file"
+
+        git show "HEAD:$file" | tr -d '\r' | sed -E 's/_[0-9]+/_N/g' > build/generated.old
+        tr -d '\r' < "$file"               | sed -E 's/_[0-9]+/_N/g' > build/generated.new
+
+        diff -u build/generated.old build/generated.new | tail -n +3
+    done
+
+    rm build/generated.old build/generated.new
+
+    exit 0
+fi
 
 pin=$(grep '^ref ' "$root/upstream/spark.pin" | cut -d ' ' -f 2)
 
