@@ -393,8 +393,8 @@ single ones, for A/B runs.
 - **`tightBounds`:** empty quad culling in `splat.vert`. A quad whose pixel bounding box (grown
   by 1/64 pixel, coarser than the rasterizer snapping) holds no pixel center produces no
   fragment. It is culled before the rasterizer.
-  - In large scenes most splats are below a pixel, and their 4M triangles cost more than the
-    vertex shading: about 5 to 7 ms out of 13 to 15 for 2M splats at 1080p on this laptop.
+  - It gains nothing with the default `blurAmount`, which gives every quad a radius of 1.5 pixels
+    at least.
   - The image is bit identical (`splattest` checks it on every scene).
   - Opacity aware bounds, which shrink the quads of faint splats, were tried and dropped. They
     changed up to 3 levels on edge pixels (interpolation and snapping at the new edges), for a 2%

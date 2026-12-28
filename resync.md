@@ -88,7 +88,7 @@ The commands run from the project folder, with `v2.6.0` as the new release.
 7. **Benchmark against the new Spark**, with nothing else on the GPU:
 
    ```sh
-   SPARK_DIR=$PWD/build/spark sh tools/bench.sh quick --kit mingw --backends "d3d11 vulkan opengl"
+   SPARK_DIR=$PWD/build/spark sh tools/bench.sh quick --kit mingw
    ```
 
    When the GPU throttles, milliseconds do not settle a close result. GPU cycles do, also against

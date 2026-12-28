@@ -206,8 +206,8 @@ void main() {
     }
 
     // SPLAT: Empty quad culling. A quad whose bounding box holds no pixel center produces no
-    //        fragment, so it is culled before the rasterizer: most splats of large scenes are
-    //        below a pixel. The box is grown by 1/64 pixel, coarser than the rasterizer snapping.
+    //        fragment, so it is culled before the rasterizer. The box is grown by 1/64 pixel,
+    //        coarser than the rasterizer snapping.
     if (tightBounds) {
         vec2 extent = (abs(eigenVec1) * scale1 + abs(eigenVec2) * scale2)
             * (renderSize / scaledRenderSize);

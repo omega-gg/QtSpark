@@ -36,9 +36,41 @@ the GPU time and the p95 of the frame interval (how much it stutters).
   the comparable number. The GPU timers do not cover the same scope on both sides: Spark times
   `renderer.render()`, Splat times the whole Qt Quick frame.
 
-## Results against Spark v2.5.0 (2026-12-27)
+## Results against Spark v2.5.0, Qt 6.12.1 (2026-12-28)
 
-The MinGW build at 1920x1080 with the default, faithful options. Spark runs on ANGLE D3D11.
+The MinGW 15.1 build at 1920x1080 with the default, faithful options. Spark runs on ANGLE D3D11.
+
+Wall time per frame, then the frame interval p95, ms (`tools/bench.sh quick`, 2 rounds):
+
+| Scene | Spark | Splat D3D11 | Splat D3D12 | Splat Vulkan | Splat OpenGL |
+|---|---|---|---|---|---|
+| butterfly | 9.51 / 19.1 | **3.08 / 7.4** (2) | **2.43 / 3.2** | **8.34 / 16.7** (1) | **2.85 / 3.7** |
+| synthetic-sh3 | 17.80 / 35.6 | **16.34 / 17.8** | **16.18 / 17.6** | **17.36 / 18.4** | **16.93 / 18.5** |
+| furry | 15.45 / 19.5 | **14.30 / 16.8** | **14.89 / 16.7** | 15.59 / **17.1** | 15.52 / **17.0** |
+| large (greyscale-room) | 32.32 / 38.7 | **31.94** / 40.2 | 37.15 / 48.6 | **32.10** / 42.4 | 37.60 / 45.6 |
+
+(1) Capped at 120 Hz by the integrated GPU, see below.
+
+(2) The rounds gave 2.3 and 3.9 ms. Run again on its own, 1.4 ms twice.
+
+GPU cycles per frame, in Mcycles, both rounds (`tools/cycles.sh`):
+
+| Scene | Spark | Splat D3D11 | Splat D3D12 | Splat Vulkan | Splat OpenGL |
+|---|---|---|---|---|---|
+| synthetic-sh3 | 13.1, 12.3 | **10.6, 11.3** | **10.7, 11.0** | **12.0, 12.0** | **11.6, 11.1** |
+| furry | 11.2, 12.1 | **10.0, 9.1** | **10.2, 10.1** | **10.0, 10.9** | **10.7, 10.4** |
+| large (greyscale-room) | 21.1, 20.5 | 20.5, 20.4 | 25.3, 23.7 | 23.7, 21.2 | 24.7, 24.6 |
+
+- **Synthetic and furry:** every backend takes fewer cycles than Spark.
+- **Large:** D3D11 is level with Spark. Vulkan takes about 8% more cycles, D3D12 and OpenGL about
+  18% more (see Known gaps).
+- **The new Qt costs nothing on D3D11:** the cycles match those of Qt 6.10.1 below. The
+  milliseconds do not compare, the GPU ran at a lower clock, for Spark too.
+
+## Results against Spark v2.5.0, Qt 6.10.1 (2026-12-27)
+
+The MinGW 13.1 build, without Direct3D 12, at 1920x1080 with the default, faithful options. Spark
+runs on ANGLE D3D11.
 
 Wall time per frame, then the frame interval p95, ms (`tools/bench.sh quick`, 2 rounds):
 
@@ -192,7 +224,8 @@ Quick preset at 2560x1440, the median of 2 rounds after the warm-up (the rounds 
 - **Light scenes:** Splat is far ahead (butterfly: 2.4 against 9.5 ms on D3D), as is loading.
 - **GPU bound scenes:** at parity on furry and synthetic on every backend, and on large with
   D3D11. Both run the same shaders, the port being faithful.
-- **Smoothness:** the frame interval p95 is lower than Spark's on every backend.
+- **Smoothness:** the frame interval p95 is lower than Spark's on every backend, except on large,
+  where the latest run has it 4 to 26% higher.
 - **Sorting:** with the faithful options Splat sorts about half as often as Spark while moving
   (see Known gaps). With `--fast` it sorts about twice as often.
 
@@ -208,15 +241,31 @@ Quick preset at 2560x1440, the median of 2 rounds after the warm-up (the rounds 
   (`tightBounds` keeps the gap). What remains is rasterizing and blending millions of overlapping
   splats, a difference between the NVIDIA driver paths. On large, D3D11 is the backend to use on
   this hardware.
-- **OpenGL on large:** about 15% behind Spark, GPU bound (51 ms of GPU time against 35 to 40 ms
-  on the other backends). Not the readback: with QRhi's blocking readback the GPU time is the
-  same (51.1 against 51.3 ms).
+- **OpenGL on large:** 15 to 20% behind Spark, GPU bound. Not the readback: with QRhi's blocking
+  readback the GPU time is the same (51.1 against 51.3 ms).
+  Spark itself never runs on OpenGL here: its WebGL goes through ANGLE D3D11, where both are level.
+  `bench.mjs --angle gl` does not compare on this laptop, it lands on the Intel GPU.
 
 ## Next levers for GPU bound scenes
 
-Measured on the large scene at boosted clocks: about 4.5 ms of vertex shading, 5 to 7 ms of
-triangle setup for millions of sub-pixel quads, and 3 to 4 ms of fill at 1080p.
+Most of large goes into pixels: at boosted clocks it takes about 15 ms at 1080p, against 6 at
+480x270. The quads have a radius of 1.5 pixels at least, from the default blur, and cover each
+pixel 100 to 270 times, mostly behind opaque ones.
 
+- **Promising: front to back, skipping the hidden splats** (prototype, 2026-12-28).
+  - **What it does:** draws the splats front to back in 16 slices, thinner in front, into an
+    RGBA16F target. After each slice, a pass writes the near depth where the alpha reaches 0.998,
+    so the depth test skips what comes behind.
+  - **GPU cycles per frame**, Mcycles, one or two runs: large takes 16.3 to 17.1 on D3D11 against
+    20.1 today and 21.5 for Spark, 17.1 on D3D12, 18.9 on Vulkan and 18.6 on OpenGL. On D3D11,
+    furry goes from 9.8 to 8.6 and synthetic from 10.7 to 4.5.
+  - **Image:** not bit identical, 16 bits round less than Spark's 8. Against Spark's references it
+    is 3 to 5 dB closer on 8 of the 9 scenes, and 1.7 dB further on synthetic-points (52.6 dB).
+  - **With an RGBA8 target** it takes 15.1 Mcycles on large, but the first scene drops to 32.9 dB.
+  - **Not kept so far:** it departs from Spark, which draws every splat back to front in one call.
+    It would belong behind `fast`, as its first option that changes the image.
+- **Tried and dropped: no unused varyings** (2026-12-28). `vNdc` and `vSplatIndex` cut, `vRgba`
+  flat: within the noise on large.
 - **Tried and dropped: a projection pass.**
   - **What it did:** a fullscreen pass computed each splat's projected ellipse once per frame,
     into integer targets, and the vertex shader only placed the quad corners. The image was bit
